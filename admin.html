@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Repair Receipt App – Admin Dashboard</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body class="bg-gray-100">
+
+<!-- HEADER -->
+<div class="bg-blue-700 text-white px-6 py-2 flex justify-between items-center shadow relative max-w-6xl mx-auto rounded">
+  <div class="flex-1 flex flex-col items-center">
+    <h1 class="text-lg font-bold">Luvenus (HK) – Repair Receipt</h1>
+    <p class="text-xs font-medium">Admin Dashboard</p>
+  </div>
+  <button
+  id="adminLogoutBtn"
+  class="glow-red absolute right-6 bg-red-500 hover:bg-red-600
+         px-2 py-1 rounded text-xs"
+>
+  Logout
+</button>
+
+  
+</div>
+<style>
+  /* RED GLOW – Logout */
+  .glow-red {
+    transition: all 0.3s ease-in-out;
+  }
+  .glow-red:hover {
+    box-shadow:
+      0 0 6px rgba(239,68,68,0.9),
+      0 0 14px rgba(239,68,68,0.6),
+      0 0 24px rgba(239,68,68,0.4);
+  }
+
+  /* GREEN GLOW – Export Excel */
+  .glow-green {
+    transition: all 0.3s ease-in-out;
+  }
+  .glow-green:hover {
+    box-shadow:
+      0 0 6px rgba(34,197,94,0.9),
+      0 0 14px rgba(34,197,94,0.6),
+      0 0 24px rgba(34,197,94,0.4);
+  }
+
+  /* ORANGE GLOW – Export PDF */
+  .glow-orange {
+    transition: all 0.3s ease-in-out;
+  }
+  .glow-orange:hover {
+    box-shadow:
+      0 0 6px rgba(249,115,22,0.9),
+      0 0 14px rgba(249,115,22,0.6),
+      0 0 24px rgba(249,115,22,0.4);
+  }
+</style>
+
+
+<!-- SUMMARY CARDS (UNCHANGED) -->
+<div class="grid grid-cols-2 md:grid-cols-5 gap-3 p-4 bg-white shadow mb-4 max-w-6xl mx-auto">
+  <div class="bg-gray-50 p-3 rounded text-center shadow-sm">
+    <h3 class="text-xs font-semibold">Total</h3>
+    <p id="totalReceipts" class="text-lg font-bold text-blue-600">0</p>
+  </div>
+  <div class="bg-gray-50 p-3 rounded text-center shadow-sm">
+    <h3 class="text-xs font-semibold">Pending</h3>
+    <p id="pendingReceipts" class="text-lg font-bold text-yellow-600">0</p>
+  </div>
+  <div class="bg-gray-50 p-3 rounded text-center shadow-sm">
+    <h3 class="text-xs font-semibold">Verified</h3>
+    <p id="verifiedReceipts" class="text-lg font-bold text-green-600">0</p>
+  </div>
+  <div class="bg-gray-50 p-3 rounded text-center shadow-sm">
+    <h3 class="text-xs font-semibold">Rejected</h3>
+    <p id="rejectedReceipts" class="text-lg font-bold text-red-600">0</p>
+  </div>
+  <div class="bg-gray-50 p-3 rounded text-center shadow-sm">
+  <h3 class="text-xs font-semibold">Outstanding</h3>
+  <p id="totalOutstanding" class="text-lg font-bold text-red-600">0</p>
+</div>
+</div>
+
+
+
+<!-- SEARCH + FILTER + EXPORT -->
+<div class="flex flex-col md:flex-row justify-between items-center mb-3 gap-3 px-4 max-w-6xl mx-auto">
+  <div class="flex items-center gap-2 w-full md:w-2/3">
+    <input id="searchBar" type="text" placeholder="Search..."
+      class="border rounded px-2 py-1 w-full shadow-sm text-sm"/>
+    <select id="statusFilter" class="border rounded px-2 py-1 bg-white shadow-sm text-sm">
+      <option value="">All Status</option>
+      <option value="Pending">Pending</option>
+      <option value="Verified">Verified</option>
+      <option value="Rejected">Rejected</option>
+    </select>
+    <select id="outletFilter" class="border rounded px-2 py-1 bg-white shadow-sm text-sm">
+      <option value="">All Outlets</option>
+      <option value="WP2">WP2</option>
+      <option value="WP3">WP3</option>
+      <option value="WP4">WP4</option>
+    </select>
+  </div>
+  <div class="flex gap-1 w-full md:w-1/3">
+   <button
+  onclick="exportExcel()"
+  class="glow-green flex-1 bg-green-600 hover:bg-green-700
+         text-white px-2 py-1 rounded text-xs"
+>
+  Export Excel
+</button>
+
+<button
+  onclick="exportPDF()"
+  class="glow-orange flex-1 bg-red-600 hover:bg-red-700
+         text-white px-2 py-1 rounded text-xs"
+>
+  Export PDF
+</button>
+</div>
+</div>
+
+<!-- TABLE -->
+<div class="bg-white p-4 rounded shadow text-sm max-w-6xl mx-auto">
+  <h2 class="text-lg font-semibold text-purple-600 mb-3">Manage Receipts</h2>
+
+ <!-- TOP SCROLL BAR -->
+<div
+  id="topScroll"
+  style="overflow-x:auto; overflow-y:hidden; height:16px;"
+  class="mb-2"
+>
+  <div style="width:1600px; height:1px;"></div>
+</div>
+
+
+<!-- TABLE SCROLL -->
+<div class="overflow-x-auto" id="tableScroll">
+
+    <table id="adminReceiptsTable"
+      class="table-fixed w-[1600px] text-xs border border-gray-300">
+
+      <thead class="bg-gray-200">
+        <tr>
+          <th class="p-2 w-24 text-center">Date</th>
+          <th class="p-2 w-20 text-center">Book</th>
+          <th class="p-2 w-32 text-center">Name</th>
+          <th class="p-2 w-28 text-center">Phone</th>
+          <th class="p-2 w-40 text-center">Item</th>
+          <th class="p-2 w-48 text-center">Note</th>
+          <th class="p-2 w-16 text-center">Outlet</th>
+          <th class="p-2 w-14 text-center">✔</th>
+          <th class="p-2 w-14 text-center">✖</th>
+          <th class="p-2 w-24 text-center">Status</th>
+          <th class="p-2 w-24 text-center">Ready</th>
+          <th class="p-2 w-36 text-center">Stock</th>
+          <th class="p-2 w-24 text-center">Set Rep</th>
+          <th class="p-2 w-28 text-center">Repair</th>
+          <th class="p-2 w-16 text-center">Paid</th>
+          <th class="p-2 w-24 text-center">Amount</th>
+          <th class="p-2 w-28 text-center">Outstanding</th>
+
+        </tr>
+      </thead>
+
+      <tbody class="divide-y divide-gray-200"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SCRIPT -->
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+
+const supabaseUrl = "https://qiudifulutsqyxaezsea.supabase.co";
+const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpdWRpZnVsdXRzcXl4YWV6c2VhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM2NDAzNzUsImV4cCI6MjA3OTIxNjM3NX0.2QKVBUp7JNn0KapauLT3Cllpyk1vtDW9JWb7bUJ0NwE";
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+
+let currentFilteredReceipts = [];
+
+/* ✅ DATE FORMATTER (DD-MM-YYYY) */
+function formatDateDMY(dateValue) {
+  if (!dateValue) return "";
+  if (/^\d{2}-\d{2}-\d{4}$/.test(dateValue)) return dateValue;
+
+  const d = new Date(dateValue);
+  if (isNaN(d)) return dateValue;
+
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
+}
+
+async function loadAdminTable() {
+  const status = statusFilter.value.toLowerCase();
+  const outlet = outletFilter.value.toLowerCase();
+  const keyword = searchBar.value.toLowerCase();
+
+  const tbody = document.querySelector("#adminReceiptsTable tbody");
+  tbody.innerHTML = "";
+
+  const { data } = await supabase.from("receipts").select("*");
+data.sort((a, b) => Number(a.bookNo) - Number(b.bookNo));
+
+
+  currentFilteredReceipts = data.filter(r => {
+    const searchText = [
+      r.date, r.bookNo, r.name, r.phone, r.item, r.paid
+    ].filter(Boolean).join(" ").toLowerCase();
+
+    return (!status || r.status.toLowerCase() === status) &&
+           (!outlet || r.outlet.toLowerCase() === outlet) &&
+           searchText.includes(keyword);
+  });
+
+  currentFilteredReceipts.forEach(r => {
+    tbody.innerHTML += `
+      <tr>
+        <td class="p-2 text-center">${formatDateDMY(r.date)}</td>
+        <td class="p-2 text-center">REP${r.bookNo}</td>
+        <td class="p-2 text-center">${r.name}</td>
+        <td class="p-2 text-center">${r.phone}</td>
+        <td class="p-2 text-center">${r.item}</td>
+        <td class="p-2 text-center">${r.note || ""}</td>
+        <td class="p-2 text-center">${r.outlet}</td>
+        <td class="p-2 text-center"><button onclick="verifyReceipt(${r.id})" class="bg-green-600 text-white px-1 rounded">✔</button></td>
+        <td class="p-2 text-center"><button onclick="rejectReceipt(${r.id})" class="bg-red-600 text-white px-1 rounded">✖</button></td>
+        <td class="p-2 text-center font-bold">${r.status}</td>
+        <td class="p-2 text-center"><button onclick="setStockstatus(${r.id})" class="bg-blue-600 text-white px-1 rounded">Ready</button></td>
+        <td class="p-2 text-center">${r.stockstatus || ""}</td>
+        <td class="p-2 text-center"><button onclick="setRepairAmount(${r.id})" class="bg-purple-600 text-white px-1 rounded">Repairamount</button></td>
+        <td class="p-2 text-center">${r.repairamount || ""}</td>
+        <td class="p-2 text-center">${r.paid || ""}</td>
+        <td class="p-2 text-center">${r.amount || ""}</td>
+        <td class="p-2 text-center font-bold text-red-600">
+  ${calculateOutstanding(r)}
+</td>
+
+      </tr>`;
+  });
+
+  updateSummary(currentFilteredReceipts);
+}
+
+const calculateOutstanding = r => {
+  const repair = Number(r.repairamount ?? 0);
+  const paid = Number(r.amount ?? 0);
+
+  return repair - paid;
+};
+
+
+function updateSummary(receipts) {
+  totalReceipts.textContent = currentFilteredReceipts.length;
+  pendingReceipts.textContent = currentFilteredReceipts.filter(r => r.status==="Pending").length;
+  verifiedReceipts.textContent = currentFilteredReceipts.filter(r => r.status==="Verified").length;
+  rejectedReceipts.textContent = currentFilteredReceipts.filter(r => r.status==="Rejected").length;
+  totalOutstanding.textContent = currentFilteredReceipts.reduce((s,r)=>s+calculateOutstanding(r),0);
+};
+
+
+
+
+
+/* ACTIONS */
+window.verifyReceipt = async id => { await supabase.from("receipts").update({status:"Verified"}).eq("id",id); loadAdminTable(); };
+window.rejectReceipt = async id => { await supabase.from("receipts").update({status:"Rejected"}).eq("id",id); loadAdminTable(); };
+window.setStockstatus = async id => {
+  const { error } = await supabase
+    .from("receipts")
+    .update({ stockstatus: "Ready to Pick up" })
+    .eq("id", id);
+
+  if (error) {
+    alert("Failed to update stock status");
+    return;
+  }
+
+  await loadAdminTable(); // force refresh after DB update
+};
+
+window.setRepairAmount = async id => {
+  const amt = prompt("Enter repair amount:");
+  if (amt) await supabase.from("receipts").update({repairamount:amt}).eq("id",id);
+  loadAdminTable();
+};
+
+/* EXPORTS */
+window.exportExcel = () => {
+  let csv =
+    "Date,Book,Name,Phone,Item,Note,Outlet,Verify,Reject,Status,Ready,Stock,SetRep,Repair,Paid,Amount\n";
+
+  currentFilteredReceipts.forEach(r => {
+    csv += [
+      formatDateDMY(r.date),
+      `REP${r.bookNo}`,
+      r.name,
+      r.phone,
+      r.item,
+      r.note || "",
+      r.outlet,
+      r.status,
+      "Ready",
+      r.stockstatus || "",
+      "Rep",
+      r.repairamount || "",
+      r.paid || "",
+      r.amount || ""
+    ].map(v => `"${v}"`).join(",") + "\n";
+  });
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `repair_receipts_${getTodayDMY()}.csv`;
+  a.click();
+};
+
+window.exportPDF = () => {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF("l", "mm", "a4");
+
+  doc.autoTable({
+    head: [[
+      "Date","Book","Name","Phone","Item","Note","Outlet",
+      "Verify","Reject","Status","Ready","Stock",
+      "SetRep","Repair","Paid","Amount"
+    ]],
+    body: currentFilteredReceipts.map(r => [
+      formatDateDMY(r.date),
+      `REP${r.bookNo}`,
+      r.name,
+      r.phone,
+      r.item,
+      r.note || "",
+      r.outlet,
+      r.status,
+      "Ready",
+      r.stockstatus || "",
+      "Rep",
+      r.repairamount || "",
+      r.paid || "",
+      r.amount || ""
+    ]),
+    styles: { fontSize: 8 },
+    theme: "grid"
+  });
+
+  doc.save(`repair_receipts_${getTodayDMY()}.pdf`);
+};
+const topScroll = document.getElementById("topScroll");
+const tableScroll = document.getElementById("tableScroll");
+const totalOutstandingEl = document.getElementById("totalOutstanding");
+
+topScroll.addEventListener("scroll", () => {
+  tableScroll.scrollLeft = topScroll.scrollLeft;
+});
+
+tableScroll.addEventListener("scroll", () => {
+  topScroll.scrollLeft = tableScroll.scrollLeft;
+});
+
+
+
+/* EVENTS */
+searchBar.oninput = loadAdminTable;
+statusFilter.onchange = loadAdminTable;
+outletFilter.onchange = loadAdminTable;
+adminLogoutBtn.onclick = () => { localStorage.clear(); location.href="login.html"; };
+
+loadAdminTable();
+function getTodayDMY() {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
+}
+
+</script>
+
+</body>
+</html>

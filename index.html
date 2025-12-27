@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Luvenus (HK) Repair Receipt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+      /* ✅ CSS untouched */
+      #logoutBtn {
+        transition: all 0.3s ease-in-out;
+        box-shadow: 0 0 0px rgba(255, 0, 0, 0.6);
+        transform: translateY(0);
+      }
+      #logoutBtn:hover {
+        box-shadow: 0 0 15px rgba(255, 0, 0, 0.8), 0 0 30px rgba(255, 0, 0, 0.6);
+        animation: float 1.5s ease-in-out infinite;
+      }
+      @keyframes float {
+        0% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-6px);
+        }
+        100% {
+          transform: translateY(0);
+        }
+      }
+      #receiptsTable {
+        table-layout: fixed;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-100 p-6">
+    <!-- Header -->
+    <div class="flex justify-between items-start mb-4 relative">
+      <div class="flex-1 text-center">
+        <h1 class="text-3xl font-extrabold text-blue-700">
+          Luvenus (HK) Repair Receipt
+        </h1>
+        <h2
+          id="welcomeMsg"
+          class="text-xl font-semibold text-green-700 mt-1"
+        ></h2>
+      </div>
+      <div class="absolute top-2 right-2">
+        <button
+          id="logoutBtn"
+          class="bg-red-600 text-white px-3 py-1 rounded text-sm"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Form + Preview -->
+    <div
+      class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-screen-xl mx-auto"
+    >
+      <!-- Submit Form -->
+      <div class="bg-white p-4 rounded shadow text-sm">
+        <h3 class="text-md font-semibold text-blue-600 mb-3">Submit Receipt</h3>
+        <form id="receiptForm" class="space-y-3">
+          <input
+            type="date"
+            id="date"
+            class="w-full border rounded px-2 py-1"
+          />
+          <input
+            type="text"
+            id="bookNo"
+            class="w-full border rounded px-2 py-1"
+            placeholder="Repair Book No"
+          />
+          <input
+            type="text"
+            id="name"
+            class="w-full border rounded px-2 py-1"
+            placeholder="Customer Name"
+          />
+          <input
+            type="tel"
+            id="phone"
+            class="w-full border rounded px-2 py-1"
+            placeholder="Phone No"
+          />
+          <input
+            type="text"
+            id="item"
+            class="w-full border rounded px-2 py-1"
+            placeholder="Item Name"
+          />
+          <textarea
+            id="note"
+            class="w-full border rounded px-2 py-1"
+            placeholder="Note (optional)"
+          ></textarea>
+          <button
+            type="button"
+            id="submitBtn"
+            class="bg-blue-600 text-white px-3 py-1 rounded text-sm"
+          >
+            Submit Receipt
+          </button>
+        </form>
+      </div>
+
+      <!-- Preview Box -->
+      <div class="bg-white p-4 rounded shadow text-sm">
+        <h3 class="text-md font-semibold text-green-600 mb-3">Preview</h3>
+        <table
+          class="table-auto w-full text-xs text-left border border-gray-300"
+        >
+          <tbody>
+            <tr>
+              <td class="font-semibold p-1">Date</td>
+              <td id="previewDate" class="p-1"></td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Book No</td>
+              <td id="previewBookNo" class="p-1"></td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Name</td>
+              <td id="previewName" class="p-1"></td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Phone</td>
+              <td id="previewPhone" class="p-1"></td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Item</td>
+              <td id="previewItem" class="p-1"></td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Note</td>
+              <td id="previewNote" class="p-1"></td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Status</td>
+              <td id="previewStatus" class="p-1 text-yellow-600 font-bold">
+                Pending
+              </td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Stock Status</td>
+              <td id="previewStockStatus" class="p-1"></td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Repair Amount (Admin)</td>
+              <td id="previewRepairAmount" class="p-1"></td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Customer Amount</td>
+              <td id="previewAmount" class="p-1"></td>
+            </tr>
+            <tr>
+              <td class="font-semibold p-1">Paid</td>
+              <td id="previewPaid" class="p-1"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Submitted Receipts Table -->
+    <div
+      class="bg-white p-4 rounded shadow text-sm mt-6 w-full max-w-screen-xl mx-auto"
+    >
+      <h3 class="text-md font-semibold text-purple-600 mb-3">
+        Submitted Receipts
+      </h3>
+      <div class="flex space-x-2 mb-3">
+        <button
+          onclick="exportTableToExcel()"
+          class="bg-green-600 text-white px-3 py-1 rounded text-sm"
+        >
+          Export to Excel
+        </button>
+        <button
+          onclick="exportTableToPDF()"
+          class="bg-red-600 text-white px-3 py-1 rounded text-sm"
+        >
+          Export to PDF
+        </button>
+      </div>
+      <table
+        id="receiptsTable"
+        class="table-auto w-full text-xs text-left border border-gray-300"
+      >
+        <thead class="bg-gray-200">
+          <tr>
+            <th class="p-2">Date</th>
+            <th class="p-2">Book No</th>
+            <th class="p-2">Name</th>
+            <th class="p-2">Phone</th>
+            <th class="p-2">Item</th>
+            <th class="p-2">Note</th>
+            <th class="p-2">Status</th>
+            <th class="p-2">Stock Status</th>
+            <th class="p-2">Repair Amount</th>
+            <th class="p-2">Customer Amount</th>
+            <th class="p-2">Paid</th>
+            <th class="p-2">Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- ✅ Script -->
+    <script type="module">
+      import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+      const supabaseUrl = "https://qiudifulutsqyxaezsea.supabase.co";
+      const supabaseKey =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpdWRpZnVsdXRzcXl4YWV6c2VhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM2NDAzNzUsImV4cCI6MjA3OTIxNjM3NX0.2QKVBUp7JNn0KapauLT3Cllpyk1vtDW9JWb7bUJ0NwE";
+      const supabase = createClient(supabaseUrl, supabaseKey);
+
+      const outletRaw = localStorage.getItem("outlet");
+
+      if (!outletRaw) {
+        alert("Session expired. Please login again.");
+        location.href = "login.html";
+        throw new Error("No outlet in session");
+      }
+
+      const outlet = outletRaw.trim().toUpperCase();
+      document.getElementById("welcomeMsg").textContent = `Welcome – ${outlet}`;
+
+      let editId = null;
+
+      // Preview mapping
+      const map = {
+        date: "previewDate",
+        bookNo: "previewBookNo",
+        name: "previewName",
+        phone: "previewPhone",
+        item: "previewItem",
+        note: "previewNote",
+      };
+      Object.keys(map).forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => {
+          let val = el.value;
+          if (["name", "item", "note"].includes(id)) val = val.toUpperCase();
+          if (id === "bookNo") val = val ? `REP${val}` : "";
+          document.getElementById(map[id]).textContent = val;
+        });
+      });
+
+      // ✅ Submit receipt (insert or update)
+      document
+        .getElementById("submitBtn")
+        .addEventListener("click", async () => {
+          const required = ["date", "bookNo", "name", "phone", "item"];
+          for (let id of required) {
+            if (!document.getElementById(id).value.trim()) {
+              alert("Please fill in all required fields.");
+              return;
+            }
+          }
+
+          // Collect values
+          const receipt = {
+            date: document.getElementById("date").value,
+            bookNo: document.getElementById("bookNo").value.trim(),
+            name: document.getElementById("name").value.trim().toUpperCase(),
+            phone: document.getElementById("phone").value.trim(),
+            item: document.getElementById("item").value.trim().toUpperCase(),
+            note:
+              document.getElementById("note").value.trim().toUpperCase() ||
+              null,
+            status: "Pending",
+            stockstatus: null,
+            repairamount: null,
+            amount: null,
+            paid: null,
+            pickedup: null,
+            outlet: outlet || null,
+          };
+
+          let error;
+          if (editId) {
+            // ✅ Update existing row
+            const { error: updateError } = await supabase
+              .from("receipts")
+              .update(receipt)
+              .eq("id", editId);
+            if (!updateError) updateRow(editId); // refresh only that row
+            error = updateError;
+            editId = null; // reset after update
+          } else {
+            // ✅ Insert new row
+            const { data, error: insertError } = await supabase
+              .from("receipts")
+              .insert([receipt])
+              .select()
+              .single();
+            if (!insertError) addReceiptToTable(data); // append new row
+            error = insertError;
+          }
+
+          if (error) {
+            alert("Error saving receipt: " + error.message);
+            return;
+          }
+          if (editId && !receipt.bookNo) {
+            alert("Editing requires a valid Book No");
+            return;
+          }
+
+          clearForm();
+          alert("Receipt saved successfully!");
+        });
+
+      // ✅ Render row with inline inputs
+      function addReceiptToTable(receipt) {
+        const tbody = document.querySelector("#receiptsTable tbody");
+        const row = document.createElement("tr");
+        row.setAttribute("data-id", receipt.id); // unique row marker
+        row.innerHTML = renderRowHTML(receipt);
+        tbody.appendChild(row);
+      }
+
+      // ✅ Row template
+      function renderRowHTML(receipt) {
+        const editable = !["Verified", "Rejected"].includes(
+          receipt.status || ""
+        );
+        const locked = receipt.pickedup === "Yes";
+
+        return `
+    <td class="p-1">${receipt.date || ""}</td>
+    <td class="p-1">REP${receipt.bookNo || ""}</td>
+    <td class="p-1">${receipt.name || ""}</td>
+    <td class="p-1">${receipt.phone || ""}</td>
+    <td class="p-1">${receipt.item || ""}</td>
+    <td class="p-1">${receipt.note || ""}</td>
+    <td class="p-1">${receipt.status || ""}</td>
+    <td class="p-1">${receipt.stockstatus || ""}</td>
+    <td class="p-1">${receipt.repairamount || ""}</td>
+    <td class="p-1">
+  <input type="number"
+    value="${receipt.amount ?? ""}"
+    ${!receipt.repairamount ? "disabled" : ""}
+    onchange="secureUpdate(${receipt.id}, 'amount', this.value, ${
+          receipt.pickedup === "Yes"
+        })"
+    class="border rounded px-1 w-24 text-xs
+      ${!receipt.repairamount ? "bg-gray-200 cursor-not-allowed" : ""}
+      ${receipt.status === "Verified" ? "bg-gray-200" : ""}" />
+</td>
+
+
+    <td class="p-1">
+  <select
+    onchange="secureUpdate(${receipt.id}, 'paid', this.value, ${
+          receipt.pickedup === "Yes"
+        })"
+    class="border rounded px-1 text-xs ${
+      receipt.status === "Verified" ? "bg-gray-200" : ""
+    }">
+    <option value="">Select</option>
+    <option value="Paid" ${
+      receipt.paid === "Paid" ? "selected" : ""
+    }>Paid</option>
+    <option value="FOC" ${receipt.paid === "FOC" ? "selected" : ""}>FOC</option>
+  </select>
+</td>
+
+    <td class="p-1 text-center space-x-1">
+      <button class="bg-yellow-500 text-white px-2 py-1 rounded text-xs"
+        onclick="editReceipt(${receipt.id})">Edit</button>
+      <button
+        class="${
+          locked ? "bg-green-600" : "bg-blue-600"
+        } text-white px-2 py-1 rounded text-xs"
+        onclick="markPickedUp(${receipt.id})">
+        Picked
+      </button>
+    </td>
+  `;
+      }
+
+      // ✅ Update only one row
+      async function updateRow(id) {
+        const { data, error } = await supabase
+          .from("receipts")
+          .select("*")
+          .eq("id", id)
+          .single();
+        if (error) {
+          console.error(error);
+          return;
+        }
+        const row = document.querySelector(
+          `#receiptsTable tr[data-id="${id}"]`
+        );
+        if (row) {
+          row.innerHTML = renderRowHTML(data);
+        }
+      }
+      // ✅ Edit receipt
+      window.editReceipt = async function (id) {
+        const { data, error } = await supabase
+          .from("receipts")
+          .select("*")
+          .eq("id", id)
+          .single();
+
+        if (error) {
+          alert("Error loading receipt: " + error.message);
+          return;
+        }
+
+        if (["Verified", "Rejected"].includes(data.status)) {
+          alert(
+            "Cannot edit. Admin has already verified/rejected this receipt."
+          );
+          return;
+        }
+
+        // Populate form
+        document.getElementById("date").value = data.date || "";
+        document.getElementById("bookNo").value = data.bookNo || "";
+        document.getElementById("name").value = data.name || "";
+        document.getElementById("phone").value = data.phone || "";
+        document.getElementById("item").value = data.item || "";
+        document.getElementById("note").value = data.note || "";
+
+        // Update preview
+        document.getElementById("previewDate").textContent = data.date || "";
+        document.getElementById("previewBookNo").textContent =
+          "REP" + (data.bookNo || "");
+        document.getElementById("previewName").textContent = data.name || "";
+        document.getElementById("previewPhone").textContent = data.phone || "";
+        document.getElementById("previewItem").textContent = data.item || "";
+        document.getElementById("previewNote").textContent = data.note || "";
+        document.getElementById("previewStatus").textContent =
+          data.status || "Pending";
+        document.getElementById("previewStockStatus").textContent =
+          data.stockstatus || "";
+        document.getElementById("previewRepairAmount").textContent =
+          data.repairamount || "";
+        document.getElementById("previewAmount").textContent =
+          data.amount || "";
+        document.getElementById("previewPaid").textContent = data.paid || "";
+
+        editId = data.id; // mark this row for update
+      };
+
+      // ✅ Clear form + reset preview
+      function clearForm() {
+        ["date", "bookNo", "name", "phone", "item", "note"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+          const pv = document.getElementById(
+            "preview" + id.charAt(0).toUpperCase() + id.slice(1)
+          );
+          if (pv) pv.textContent = "";
+        });
+        document.getElementById("previewStatus").textContent = "Pending";
+        document.getElementById("previewStatus").className =
+          "p-1 text-yellow-600 font-bold";
+        document.getElementById("previewStockStatus").textContent = "";
+        document.getElementById("previewRepairAmount").textContent = "";
+        document.getElementById("previewAmount").textContent = "";
+        document.getElementById("previewPaid").textContent = "";
+        editId = null;
+      }
+
+      // ✅ Secure update with password check
+      // Track one-time edits after verification
+      const editedOnce = {};
+
+      window.secureUpdate = async function (id, field, value, locked) {
+        const row = document.querySelector(
+          `#receiptsTable tr[data-id="${id}"]`
+        );
+        const statusText = row?.children[6]?.innerText || "";
+
+        // init per-row tracking
+        if (!editedOnce[id]) editedOnce[id] = {};
+
+        // 🔐 Password logic (PER FIELD)
+        if (statusText === "Verified" || locked) {
+          if (!editedOnce[id][field]) {
+            // ✅ first edit of THIS FIELD allowed
+            editedOnce[id][field] = true;
+          } else {
+            // 🔑 second edit requires password
+            const pwd = prompt(`Second edit for "${field}".\nEnter password:`);
+            if (pwd !== "1234") {
+              alert("Incorrect password. Update cancelled.");
+              updateRow(id);
+              return;
+            }
+          }
+        }
+
+        // numeric handling
+        const numericFields = ["amount", "repairamount", "bookNo"];
+        let payloadValue = value;
+
+        if (numericFields.includes(field)) {
+          payloadValue = value === "" ? null : Number(value);
+          if (payloadValue !== null && Number.isNaN(payloadValue)) {
+            alert("Invalid number");
+            return;
+          }
+        } else {
+          payloadValue = value === "" ? null : value;
+        }
+
+        const { error } = await supabase
+          .from("receipts")
+          .update({ [field]: payloadValue })
+          .eq("id", id);
+
+        if (error) {
+          alert("Update failed: " + error.message);
+        } else {
+          updateRow(id);
+        }
+      };
+
+      // ✅ Mark picked up
+      window.markPickedUp = async function (id) {
+        const { data, error } = await supabase
+          .from("receipts")
+          .select("amount,paid")
+          .eq("id", id)
+          .single();
+        if (error) {
+          alert("Error checking receipt: " + error.message);
+          return;
+        }
+
+        if (!data.amount || !data.paid) {
+          alert(
+            "Please enter Customer Amount and select Paid/FOC before marking picked up."
+          );
+          return;
+        }
+
+        const ok = confirm("Confirm this item has been picked up?");
+        if (!ok) return;
+
+        const { error: updateError } = await supabase
+          .from("receipts")
+          .update({ pickedup: "Yes" })
+          .eq("id", id);
+        if (updateError) {
+          alert("Failed to update pickup status: " + updateError.message);
+        } else {
+          updateRow(id);
+        }
+      };
+
+      // ✅ Export to Excel
+      window.exportTableToExcel = function () {
+        const table = document.getElementById("receiptsTable");
+        const rows = Array.from(table.querySelectorAll("tr"));
+        const csv = rows
+          .map((row) =>
+            Array.from(row.querySelectorAll("td,th"))
+              .map((cell) => `"${cell.innerText.replace(/"/g, '""')}"`)
+              .join(",")
+          )
+          .join("\n");
+
+        const blob = new Blob([csv], { type: "text/csv" });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "receipts.csv";
+        a.click();
+        window.URL.revokeObjectURL(url);
+      };
+
+      // ✅ Export to PDF
+      window.exportTableToPDF = function () {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.text("Submitted Receipts", 10, 10);
+        doc.autoTable({
+          html: "#receiptsTable",
+          startY: 18,
+          styles: { fontSize: 8 },
+        });
+        doc.save("receipts.pdf");
+      };
+
+      // ✅ Logout
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.clear();
+        window.location.href = "login.html";
+      });
+
+      // ✅ Initial load
+      async function loadReceipts() {
+        if (!outlet) {
+          alert("Outlet not found. Please login again.");
+          location.href = "login.html";
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from("receipts")
+          .select("*")
+          .eq("outlet", outlet) // ✅ FILTER BY OUTLET
+          .order("bookNo", { ascending: true });
+
+        if (error) {
+          console.error(error);
+          return;
+        }
+
+        const tbody = document.querySelector("#receiptsTable tbody");
+        tbody.innerHTML = "";
+
+        if (!data || data.length === 0) {
+          tbody.innerHTML = `
+      <tr>
+        <td colspan="12" class="text-center p-2 text-gray-500">
+          No receipts found
+        </td>
+      </tr>`;
+          return;
+        }
+
+        data.forEach((r) => addReceiptToTable(r));
+      }
+
+      loadReceipts();
+    </script>
+  </body>
+</html>

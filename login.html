@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luvenus (HK) Repair Receipt - Login</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: url('sunset.jpg') no-repeat center center fixed;
+      background-size: cover;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Neon loader overlay */
+    .loader-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 4px solid transparent;
+      border-radius: 16px;
+      animation: loaderOverlayAnim 3s linear infinite;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.5s ease;
+    }
+
+    @keyframes loaderOverlayAnim {
+      0%   { border-top-color: #39ff14; }
+      25%  { border-right-color: #00ffff; }
+      50%  { border-bottom-color: #ff00ff; }
+      75%  { border-left-color: #ffd700; }
+      100% { border-top-color: #39ff14; }
+    }
+
+    .loader-overlay.hidden {
+      opacity: 0;
+    }
+
+    .login-box {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 30px;
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 25px rgba(255, 215, 0, 0.6);
+      width: 320px;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .logo {
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.35);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.6));
+    }
+
+    .login-box h2 {
+      margin: 8px 0 16px;
+      font-size: 22px;
+      font-weight: bold;
+      color: #ffd700;
+      background: rgba(0, 0, 0, 0.55);
+      padding: 6px 12px;
+      border-radius: 8px;
+      display: inline-block;
+      text-shadow: 0 0 5px #ffd700, 0 0 10px #ffbf00;
+      animation: glowText 3s ease-in-out infinite alternate;
+    }
+
+    .login-box input,
+    .login-box button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      font-size: 14px;
+      border-radius: 6px;
+      box-sizing: border-box;
+      transition: all 0.3s ease;
+    }
+
+    .login-box input {
+      border: 2px solid #39ff14;
+      background: transparent;
+      color: #000;
+      font-weight: bold;
+    }
+
+    .login-box input::placeholder {
+      color: rgba(0, 0, 0, 0.5);
+    }
+
+    .login-box input:focus {
+      outline: none;
+      border-color: #39ff14;
+      box-shadow: 0 0 12px #39ff14, 0 0 24px #39ff14;
+    }
+
+    .login-box button {
+      background: #000;
+      color: #39ff14;
+      border: 2px solid #39ff14;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+
+    .login-box button:hover {
+      transform: scale(1.08) translateY(-3px);
+      box-shadow: 0 0 15px #39ff14, 0 0 30px #39ff14, 0 0 50px #39ff14;
+      animation: neonPulseGreen 1.5s infinite alternate;
+    }
+
+    .login-box button:active {
+      animation: floatButton 0.6s ease;
+    }
+
+    @keyframes floatButton {
+      0%   { transform: scale(1) translateY(0); }
+      30%  { transform: scale(1.05) translateY(-10px); }
+      60%  { transform: scale(1.05) translateY(-15px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    #loginStatus {
+      margin-top: 12px;
+      font-size: 13px;
+      color: red;
+    }
+
+    @keyframes glowText {
+      from { text-shadow: 0 0 5px #ffd700; }
+      to   { text-shadow: 0 0 20px #fff8dc; }
+    }
+
+    @keyframes neonPulseGreen {
+      from { box-shadow: 0 0 10px #39ff14; }
+      to   { box-shadow: 0 0 30px #39ff14; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-box">
+    <div class="loader-overlay"></div>
+
+    <div class="logo">
+      <img src="luvenus logo.jpg" alt="Luvenus Logo" />
+    </div>
+
+    <h2>Luvenus (HK) Repair Receipt</h2>
+
+    <form id="loginForm">
+      <input type="text" id="username" placeholder="Username" required />
+      <input type="password" id="password" placeholder="Password" required />
+      <button type="submit">Login</button>
+    </form>
+    <div id="loginStatus"></div>
+  </div>
+
+  <!-- ✅ Use your database validation logic -->
+  <script type="module" src="login.js"></script>
+</body>
+</html>
